@@ -1,0 +1,99 @@
+---
+description: Prepare the user for an upcoming meeting by gathering attendee context from the Knowledge Graph, recent activity across Slack/Jira/Confluence, and calendar details, then compile a concise briefing. Use when the user asks to prepare for, brief on, or get ready for a meeting, standup, or 1:1.
+---
+
+# Skill: Meeting Preparation
+
+Compile a briefing document for an upcoming meeting by gathering context from the Knowledge Graph, connected sources, and calendar.
+
+## When to use
+
+The user wants to prepare for a meeting. They may say:
+- "Prepare me for my meeting with John"
+- "What should I know before the standup?"
+- "Brief me on the Product Review meeting tomorrow"
+- "What's the context for my 1:1 with Sarah?"
+
+## Pipeline approach
+
+If the user has a specific meeting event name:
+
+```
+vea-run-pipeline
+  pipeline: "meeting-prep"
+  inputs:
+    event: "<meeting title or search term>"
+    graph: "<logseq-graph-name>"
+    context: "work"
+```
+
+## Manual step-by-step
+
+### Step 1: Find the meeting
+
+```
+vea-search
+  query: "<meeting title or person name>"
+  context: "work"
+  sources: ["gcal"]
+  limit: 5
+```
+
+Identify the meeting, its time, and attendees.
+
+### Step 2: Query KG for each attendee
+
+For each attendee identified in step 1:
+
+```
+vea-kg-query
+  name: "<attendee name>"
+  include_details: true
+  context: "work"
+```
+
+Gather: their role, team, relationships to other entities, recent observations. If no KG entity exists, note that — it may indicate a new contact.
+
+### Step 3: Search for recent activity
+
+```
+vea-search
+  query: "<attendee names and likely meeting topics>"
+  context: "work"
+  sources: ["slack", "jira", "confluence"]
+  limit: 15
+```
+
+Look for: recent Slack conversations with attendees, Jira tickets they're involved in, relevant Confluence pages. Focus on activity from the last 1-2 weeks.
+
+### Step 4: Compile the briefing
+
+Synthesize findings into a structured briefing:
+
+```
+vea-summarize
+  content: "<compiled search results and KG data>"
+  prompt: "Create a meeting preparation briefing. Include: 1) Attendee context (role, recent work), 2) Relevant open items (tickets, discussions), 3) Suggested talking points, 4) Open questions from previous interactions. Format as concise bullet points."
+  context: "work"
+```
+
+### Step 5 (optional): Enrich and save
+
+```
+vea-enrich
+  content: "<briefing from step 4>"
+  context: "work"
+  logseq_graph: "<graph-name>"
+  jira: true
+```
+
+## Presenting results
+
+Present the briefing with clear sections:
+1. **Meeting** — title, time, attendees
+2. **Attendee context** — who they are, what they work on (from KG)
+3. **Recent activity** — relevant Slack threads, Jira tickets, docs
+4. **Suggested talking points** — based on open items and recent activity
+5. **Open questions** — unresolved items from previous interactions
+
+If an attendee has no KG data, mention that — the user may want to add them after the meeting.

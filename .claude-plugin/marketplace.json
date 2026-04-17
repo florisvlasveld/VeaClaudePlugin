@@ -1,0 +1,17 @@
+{
+  "name": "vea",
+  "owner": {
+    "name": "Floris Vlasveld"
+  },
+  "plugins": [
+    {
+      "name": "vea",
+      "source": {
+        "source": "github",
+        "repo": "florisvlasveld/VeaClaudePlugin"
+      },
+      "description": "Cowork skills for the Vea personal knowledge OS.",
+      "version": "0.1.0"
+    }
+  ]
+}
