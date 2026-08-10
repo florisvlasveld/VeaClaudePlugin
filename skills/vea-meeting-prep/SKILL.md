@@ -12,7 +12,7 @@ The user wants to prepare for a meeting. They may say:
 - "Prepare me for my meeting with John"
 - "What should I know before the standup?"
 - "Brief me on the Product Review meeting tomorrow"
-- "What's the context for my 1:1 with Sarah?"
+- "What's the context for my 1:1 with Trudy?"
 
 ## Pipeline approach
 
@@ -61,10 +61,11 @@ vea-search
   query: "<attendee names and likely meeting topics>"
   context: "work"
   sources: ["slack", "jira", "confluence"]
+  dateFrom: "2w"
   limit: 15
 ```
 
-Look for: recent Slack conversations with attendees, Jira tickets they're involved in, relevant Confluence pages. Focus on activity from the last 1-2 weeks.
+`dateFrom: "2w"` scopes the search to activity in the last two weeks, which is the relevant window for meeting prep. Drop or widen it (e.g. `"1m"`) if the attendees don't come up in the narrower window.
 
 ### Step 4: Compile the briefing
 
