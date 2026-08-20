@@ -1,4 +1,5 @@
 ---
+name: vea-process-transcript
 description: Process a meeting transcript or substantial text into structured knowledge (summary, detected topics, enriched content, optionally saved to Logseq). Use when the user shares a transcript, standup notes, or meeting minutes and wants them processed or summarized.
 ---
 
@@ -13,6 +14,11 @@ The user shares a meeting transcript, standup notes, or any substantial text and
 - "Here are my meeting notes, clean them up"
 - "Summarize and save this meeting"
 
+## Step 0: Resolve the context
+
+Call `vea-active-context` first and use the result throughout — Vea is
+multi-context and the context is rarely literally `work`.
+
 ## Preferred approach: Use the pipeline
 
 Use the `process-transcript` pipeline for both file and text inputs — pass
@@ -24,7 +30,7 @@ vea-run-pipeline
   inputs:
     file: "<path-to-file>"          # OR
     text: "<the transcript text>"
-    context: "work"
+    context: "<the resolved context>"
     title: "<meeting title if known>"  # optional — extracted from content when omitted
     date: "<YYYY-MM-DD if known>"      # optional — extracted from content when omitted
 ```
@@ -55,7 +61,7 @@ Save the returned topic labels (`.topic` field on each result) — you'll need t
 vea-summarize
   content: "<transcript text>"
   prompt: "Summarize this meeting transcript. Focus on: 1) Key decisions made, 2) Action items with owners, 3) Important discussion points. Use concise bullet points."
-  context: "work"
+  context: "<the resolved context>"
 ```
 
 For executive audiences, add `tone: "executive"`. For technical meetings, use `tone: "technical"`.
@@ -64,11 +70,10 @@ For executive audiences, add `tone: "executive"`. For technical meetings, use `t
 
 ```
 vea-enrich
-  content: "<summary from step 3>"
-  context: "work"
+  content: "<summary from step 2>"
+  context: "<the resolved context>"
   logseq_graph: "<graph-name>"
   jira: true
-  confluence: false
 ```
 
 This adds `[[wiki-links]]` for known Logseq pages and `[PROJ-123](url)` links for Jira tickets mentioned in the text.
@@ -77,7 +82,7 @@ This adds `[[wiki-links]]` for known Logseq pages and `[PROJ-123](url)` links fo
 
 ```
 vea-page-update
-  content: "<enriched content from step 4>"
+  content: "<enriched content from step 3>"
   topics: ["<topic-labels-from-step-1>"]
   graph: "<graph-name>"
   dry_run: false
