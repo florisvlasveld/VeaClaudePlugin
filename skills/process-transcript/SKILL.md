@@ -1,114 +1,114 @@
 ---
 name: process-transcript
-description: Process a meeting transcript or substantial text into structured knowledge (a name-checked summary with wiki-links and Jira links, saved to the Logseq journal). Use when the user shares a transcript, standup notes, or meeting minutes and wants them processed or summarized.
+description: Turn a meeting transcript — pasted text, a file, a Granola meeting or a Google Meet notes doc — into a name-checked, linked meeting summary with action items, saved to the user's Logseq journal on the meeting's date. Use when the user wants a transcript or meeting notes processed, journaled or saved. For a summary that shouldn't be saved anywhere, use vea-summarize directly instead.
 ---
 
 # Skill: Process Transcript
 
-Process a meeting transcript or text into structured knowledge: a name-checked summary, enriched with links, appended to the Logseq journal.
+Run the user's transcript pipeline, which normalizes the transcript, resolves
+date, title and participants from the calendar, summarizes it with action items
+per owner, checks and repairs names, adds `[[wiki-links]]` and Jira links, and
+appends the result to the Logseq journal. This writes to the user's journal, so
+use it only when they want the meeting saved.
 
 ## When to use
 
-The user shares a meeting transcript, standup notes, or any substantial text and wants it processed. They may say things like:
-- "Process this transcript"
-- "Here are my meeting notes, clean them up"
-- "Summarize and save this meeting"
+- "Process this transcript" / "Journal this meeting"
+- "Save my notes from the vendor call"
+- "Process my Granola meeting from this morning"
 
-## Step 0: Resolve the context
+Just "summarize this" is not this skill: call `vea-summarize` and save nothing.
 
-Call `vea-active-context` first and use the result throughout — Vea is
-multi-context and the context is rarely literally `work`.
+## Step 0: Context
 
-## Preferred approach: Use the pipeline
+Call `vea-active-context` and use the returned context, unless the meeting
+belongs to another one the user names.
 
-Use the `process-transcript` pipeline for both file and text inputs — pass
-whichever you have:
+## Step 1: Pick the pipeline
+
+```
+vea-pipelines-list
+```
+
+Users customise this pipeline by cloning it. If the list has a KG-stored
+pipeline (`source: "kg"`) whose name starts with `process-transcript` (for
+example `process-transcript-v2`), use that: it's the user's version, and their
+automatic Granola and Meet processing uses it too. Otherwise use the template
+`process-transcript`.
+
+## Step 2: Pick the input
+
+Pass exactly one source:
+
+| The user has | Input |
+|---|---|
+| Pasted text | `text` |
+| A file path | `file` |
+| A Granola meeting | `granola_note`: the note's `not_…` id (from its URL) |
+| A Google Meet "Notes by Gemini" doc | `gworkspace_doc`: the Doc's id or URL, plus `gworkspace_tab` if they name the transcript tab |
+
+Add what you know, all optional: `title`, `date` (YYYY-MM-DD), and
+`calendar_title` (the exact calendar event title; it makes the participant
+lookup and the duplicate check land on the right event).
+
+**It may already be in the journal.** If the user has automatic Granola or Meet
+processing, their recent meetings are journaled without asking. The pipeline
+checks this itself by calendar event and skips a meeting that's already there,
+so don't search the journal first; just read the result (Step 3).
+
+## Step 3: Run it
 
 ```
 vea-run-pipeline
-  pipeline: "process-transcript"
+  pipeline: "process-transcript"   # or the user's clone from Step 1
   inputs:
-    file: "<path-to-file>"          # OR
-    text: "<the transcript text>"
-    context: "<the resolved context>"
-    title: "<meeting title if known>"  # optional — extracted from content when omitted
-    date: "<YYYY-MM-DD if known>"      # optional — extracted from content when omitted
+    text: "<transcript>"          # or file / granola_note / gworkspace_doc
+    context: "<context>"
+    title: "<if known>"
+    date: "<if known>"
 ```
 
-Exactly one of `file` or `text` is required. `title`/`date` are extracted
-from the transcript when not supplied.
+Relay any `readiness` block: it names a connector, scope or setting the user
+needs to fix.
 
-The pipeline handles the full workflow: normalize the transcript, resolve the
-date, title and participants (consulting the calendar), summarize, name-check
-and repair the summary, enrich it with `[[wiki-links]]` and Jira links, and
-append it to the Logseq journal.
+The journal step's `action` says what happened:
 
-Two things the pipeline does **not** do, each a separate follow-up call:
+- `created`, `appended` or `updated`: saved. The user's own notes under the
+  meeting heading are kept; only placeholder bullets are replaced.
+- `skipped_duplicate`: this meeting was already journaled (`deduped_by` says
+  how). Tell the user and stop. Run again with `force_journal: true` only if
+  they deleted the entry and want it back.
 
-- **Knowledge-graph entities** — call `vea-kg-extract` if the user wants
-  entities and relationships pushed into the KG.
-- **Topic detection** — call `vea-topic-detect` if the user wants topic labels
-  (for reporting, or to feed `vea-page-update`). There is no topic step in the
-  pipeline, so its output never contains topics.
+## Step 4: Report
 
-## Manual step-by-step (when pipelines aren't available or you need fine control)
+Tell the user, briefly: the meeting title and date it was filed under, the
+journal page it went to, the summary's decisions and action items by owner, and
+any names the pipeline flagged as ambiguous.
 
-Use this approach when the pipeline runner isn't running, when you need to customize individual steps, or when the user only wants some of the steps.
+## Follow-ups, only when asked
 
-### Step 1: Detect topics
+The pipeline does neither of these:
 
-```
-vea-topic-detect
-  content: "<transcript text>"
-  context: "<work|personal|…>"
-  max_topics: 5
-```
-
-Save the returned topic labels (`.topic` field on each result) — you'll need them for page updates.
-
-### Step 2: Summarize
+- **Knowledge Graph.** Add the people, projects and relationships the meeting
+  mentions (block below).
+- **Topic pages.** `vea-topic-detect` for topic labels, then `vea-page-update`
+  with them to update Logseq auto-update pages; `dry_run: true` first, and show
+  the user the changes.
 
 ```
-vea-summarize
-  content: "<transcript text>"
-  prompt: "Summarize this meeting transcript. Focus on: 1) Key decisions made, 2) Action items with owners, 3) Important discussion points. Use concise bullet points."
-  context: "<the resolved context>"
+vea-kg-extract
+  content: "<transcript>"
+  source_type: "meeting_notes"
+  source_title: "<meeting title> (<date>)"
+  context: "<context>"
+  persist: true
 ```
 
-For executive audiences, add `tone: "executive"`. For technical meetings, use `tone: "technical"`.
+## When the user wants to see it before it's saved
 
-### Step 3: Enrich with links
-
-```
-vea-enrich
-  content: "<summary from step 2>"
-  context: "<the resolved context>"
-  logseq_graph: "<graph-name>"
-  jira: true
-```
-
-This adds `[[wiki-links]]` for known Logseq pages and `[PROJ-123](url)` links for Jira tickets mentioned in the text.
-
-### Step 4 (optional): Update Logseq auto-update pages
-
-```
-vea-page-update
-  content: "<enriched content from step 3>"
-  topics: ["<topic-labels-from-step-1>"]
-  graph: "<graph-name>"
-  dry_run: false
-```
-
-Only call this if the user uses Logseq and has auto-update pages configured.
-
-## Presenting results
-
-After processing, report to the user:
-
-1. **Summary** — the enriched summary text (with links)
-2. **Saved** — where the content was saved (journal entry, page, or not saved)
-3. **Topics** — only if you ran `vea-topic-detect` (the manual path's step 1, or
-   a follow-up call). The pipeline returns none, so don't report any after a
-   pipeline run.
-
-Keep it concise. The user can ask follow-up questions about specific entities or topics.
+Build a draft without writing anything: `vea-summarize` (a prompt asking for
+decisions, and action items with owners), then `vea-enrich` for links, then
+`vea-validate-summary` with the transcript to catch invented full names and
+wrong roles. Fix what it flags, and show the draft. If the user then wants it
+saved, run the pipeline (Step 3): it writes its own summary, so the saved
+version won't match the draft word for word.

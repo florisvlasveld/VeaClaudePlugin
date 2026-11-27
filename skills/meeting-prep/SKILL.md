@@ -1,109 +1,129 @@
 ---
 name: meeting-prep
-description: Prepare the user for an upcoming meeting by gathering attendee context from the Knowledge Graph, recent activity across Slack/Jira/Confluence, and calendar details, then compile a concise briefing. Use when the user asks to prepare for, brief on, or get ready for a meeting, standup, or 1:1.
+description: Prepare the user for an upcoming meeting — who the attendees are, what happened last time and which actions are still open, recent related activity across Slack, email, Jira and Confluence, and the documents linked from the invite — compiled into a short, cited briefing in the conversation. Use when the user asks to prepare for, brief on, or get ready for a meeting, standup, interview or 1:1.
 ---
 
 # Skill: Meeting Preparation
 
-Compile a briefing document for an upcoming meeting by gathering context from the Knowledge Graph, connected sources, and calendar.
+Build a briefing for one meeting from the calendar, the Knowledge Graph, the
+journal notes of earlier meetings, and recent activity, and present it in the
+conversation with links to the sources. This skill writes nothing.
 
 ## When to use
 
-The user wants to prepare for a meeting. They may say:
-- "Prepare me for my meeting with John"
+- "Prepare me for my meeting with Alex"
 - "What should I know before the standup?"
-- "Brief me on the Product Review meeting tomorrow"
-- "What's the context for my 1:1 with Trudy?"
+- "Brief me on tomorrow's product review"
+- "Get me ready for the interview at 3"
 
-## Step 0: Resolve the context
+## Step 0: Context
 
-Call `vea-active-context` first and use the result throughout — Vea is
-multi-context and the context is rarely literally `work`.
+Call `vea-active-context` and use the returned context throughout. Pass the
+user's request as `userPrompt` on `vea-search` and `vea-kg-query`.
 
-## Pipeline approach
-
-If the user has a specific meeting event name:
+## Step 1: Find the meeting
 
 ```
-vea-run-pipeline
-  pipeline: "meeting-prep"
-  inputs:
-    event: "<meeting title or search term>"
-    context: "<the resolved context>"
+vea-calendar-events
+  context: "<context>"
+  from: "<now, ISO 8601 with offset>"
+  to: "<the end of the day the user means, or 7 days out>"
 ```
 
-> The pipeline declares exactly two inputs — `event` (required) and `context`.
-> It saves a Logseq page named `Prep: <event>` in that context's graph; there is
-> no separate graph parameter.
+Pick the event by title, time or attendee (the user may name a person, not a
+meeting: take the next event with them). If two could match, ask. Note its
+time, `location`, `organizer` and `attendees` (display names, or addresses
+where there's no name; at most 20). The listing carries no description. An event
+marked `sensitive` comes without title or attendees: ask the user who and what
+it's about.
 
-## Manual step-by-step
+## Step 2: Who's coming
 
-### Step 1: Find the meeting
-
-```
-vea-search
-  query: "<meeting title or person name>"
-  context: "<the resolved context>"
-  sources: ["gcal"]
-  limit: 5
-```
-
-Identify the meeting, its time, and attendees.
-
-### Step 2: Query KG for each attendee
-
-For each attendee identified in step 1:
+For each attendee other than the user (for a large meeting, the handful that
+matter most: the organizer, people the user works with, anyone external):
 
 ```
 vea-kg-query
-  name: "<attendee name>"
+  name: "<email or name>"
   include_details: true
-  context: "<the resolved context>"
+  context: "<context>"
 ```
 
-Gather: their role, team, relationships to other entities, recent observations. If no KG entity exists, note that — it may indicate a new contact.
+Note role, team, organization and relationships to the user's projects, and
+the `email` alias, which Step 4 needs. No entity means a new contact: say so.
+Use `vea-kg-entity-get` when one person is central and you need more than the
+preview.
 
-### Step 3: Search for recent activity
+## Step 3: What happened last time
+
+Earlier meetings are in the user's Logseq journal (processed transcripts land
+there under the meeting's title, each ending in an `Actions:` list with owners).
 
 ```
 vea-search
-  query: "<attendee names and likely meeting topics>"
-  context: "<the resolved context>"
-  sources: ["slack", "jira", "confluence"]
+  query: "<meeting title, or the other person's name for a 1:1>"
+  sources: ["logseq"]
+  dateFrom: "3mo"
+  mode: "recent"
+  limit: 5
+```
+
+From the most recent entries, pull what was decided and the action items that
+are still open, by owner. This is usually the most useful part of the briefing.
+
+## Step 4: Recent activity
+
+Search by person, not by stuffing names into the query (words in a query are
+ANDed, so names plus topics usually match nothing):
+
+```
+vea-search
+  query: "*"
+  authors: ["<attendee email>", "..."]
+  sources: ["slack", "gmail", "jira", "confluence"]
   dateFrom: "2w"
-  limit: 15
+  limit: 10
 ```
 
-`dateFrom: "2w"` scopes the search to activity in the last two weeks, which is the relevant window for meeting prep. Drop or widen it (e.g. `"1m"`) if the attendees don't come up in the narrower window.
+Then one topical search with 2–4 strong terms from the title or agenda, no
+names, over the same sources and window. Read `warnings`: a `source_timeout`
+means that source is unknown, not empty.
 
-### Step 4: Compile the briefing
+## Step 5: Documents and trackers
 
-Synthesize findings into a structured briefing:
+- **Agenda and documents.** When the user names an agenda, or Step 4 turned up
+  a doc, page or ticket made for this meeting, read it with `vea-document-get`
+  on the result's `id` (`gworkspace_doc:…`, `confluence_page:…`,
+  `jira_ticket:…`) and summarize what's on it.
+- **Monitors.** `vea-monitor-list`; if one follows an attendee or the meeting's
+  project, read its last two weeks (block below).
+- **Interviews.** If the meeting is with a candidate, find them with
+  `vea-search` (`sources: ["recruitee"]`) and read the profile and CV with
+  `vea-document-get` on the `recruitee:` id. Some fields are withheld on
+  purpose; don't infer them.
 
 ```
-vea-summarize
-  content: "<compiled search results and KG data>"
-  prompt: "Create a meeting preparation briefing. Include: 1) Attendee context (role, recent work), 2) Relevant open items (tickets, discussions), 3) Suggested talking points, 4) Open questions from previous interactions. Format as concise bullet points."
-  context: "<the resolved context>"
+vea-monitor-timeline
+  monitor: "<monitor id or name>"
+  context: "<context>"
+  from_date: "<YYYY-MM-DD, two weeks ago>"
 ```
 
-### Step 5 (optional): Enrich and save
+## Step 6: Write the briefing
 
-```
-vea-enrich
-  content: "<briefing from step 4>"
-  context: "<the resolved context>"
-  logseq_graph: "<graph-name>"
-  jira: true
-```
+Write it yourself, concisely, and link each point to its source (`url`):
 
-## Presenting results
+1. **Meeting:** title, time, where, who.
+2. **People:** one line each — role, what they're working on, how they relate
+   to the user.
+3. **Last time:** decisions, and open action items by owner.
+4. **Since then:** the relevant threads, tickets and docs.
+5. **Talking points:** what the user may want to raise or follow up on.
+6. **Open questions:** anything unresolved or unclear.
 
-Present the briefing with clear sections:
-1. **Meeting** — title, time, attendees
-2. **Attendee context** — who they are, what they work on (from KG)
-3. **Recent activity** — relevant Slack threads, Jira tickets, docs
-4. **Suggested talking points** — based on open items and recent activity
-5. **Open questions** — unresolved items from previous interactions
+Leave out a section with nothing in it. If an attendee has no KG entity, say so;
+the user may want one added after the meeting.
 
-If an attendee has no KG data, mention that — the user may want to add them after the meeting.
+This skill doesn't save. If the user wants the briefing in Logseq, they can
+paste it there. The `meeting-prep` pipeline writes a `Prep: <event>` page on its
+own, but from a single search, so it's thinner than this briefing.

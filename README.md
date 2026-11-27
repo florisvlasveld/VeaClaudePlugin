@@ -12,9 +12,9 @@ call into) must be configured separately — see _MCP server setup_ below.
 
 | Skill | What it does |
 |-------|--------------|
-| `process-transcript` | Process a meeting transcript into a name-checked summary, enriched with wiki-links and Jira links, appended to the Logseq journal. (KG extraction and topic detection are separate follow-up calls.) |
-| `meeting-prep` | Compile a briefing for an upcoming meeting from KG, calendar, Slack, Jira, and Confluence. |
-| `kg-explore` | Explore, audit, and curate the Knowledge Graph — find duplicates, low-confidence facts, orphans, and type mismatches. |
+| `process-transcript` | Turn a meeting transcript (pasted text, a file, a Granola meeting or a Meet notes doc) into a name-checked, linked summary with action items, saved to the Logseq journal. (KG extraction and topic pages are separate follow-ups.) |
+| `meeting-prep` | Brief you before a meeting: who's coming, what happened last time and which actions are open, recent related activity, and linked documents, in the conversation. |
+| `kg-curate` | Review and clean up the Knowledge Graph one item at a time — duplicate entities and aliases, implausible facts, low-confidence or stale items — using Vea's cleanup queues. |
 
 ## Install
 
