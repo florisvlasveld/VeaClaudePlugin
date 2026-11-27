@@ -12,9 +12,9 @@ call into) must be configured separately — see _MCP server setup_ below.
 
 | Skill | What it does |
 |-------|--------------|
-| `vea-process-transcript` | Process a meeting transcript into summary, KG entities, detected topics, enriched content, and optionally a Logseq page. |
-| `vea-meeting-prep` | Compile a briefing for an upcoming meeting from KG, calendar, Slack, Jira, and Confluence. |
-| `vea-kg-explore` | Explore, audit, and curate the Knowledge Graph — find duplicates, low-confidence facts, orphans, and type mismatches. |
+| `process-transcript` | Process a meeting transcript into a name-checked summary, enriched with wiki-links and Jira links, appended to the Logseq journal. (KG extraction and topic detection are separate follow-up calls.) |
+| `meeting-prep` | Compile a briefing for an upcoming meeting from KG, calendar, Slack, Jira, and Confluence. |
+| `kg-explore` | Explore, audit, and curate the Knowledge Graph — find duplicates, low-confidence facts, orphans, and type mismatches. |
 
 ## Install
 
@@ -25,6 +25,11 @@ call into) must be configured separately — see _MCP server setup_ below.
 3. Install the `vea` plugin from the added marketplace.
 
 ### Claude Code CLI
+
+You don't need this plugin in Claude Code: the Vea MCP server serves the same
+skills itself (Skills over MCP), as `/vea:meeting-prep` and so on. Installing
+the plugin as well would list every skill twice, since both are named `vea`.
+To use the plugin anyway:
 
 ```
 /plugin marketplace add florisvlasveld/VeaClaudePlugin

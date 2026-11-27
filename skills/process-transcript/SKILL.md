@@ -1,11 +1,11 @@
 ---
-name: vea-process-transcript
-description: Process a meeting transcript or substantial text into structured knowledge (summary, detected topics, enriched content, optionally saved to Logseq). Use when the user shares a transcript, standup notes, or meeting minutes and wants them processed or summarized.
+name: process-transcript
+description: Process a meeting transcript or substantial text into structured knowledge (a name-checked summary with wiki-links and Jira links, saved to the Logseq journal). Use when the user shares a transcript, standup notes, or meeting minutes and wants them processed or summarized.
 ---
 
 # Skill: Process Transcript
 
-Process a meeting transcript or text into structured knowledge: summary, detected topics, enriched content, and optionally saved to Logseq.
+Process a meeting transcript or text into structured knowledge: a name-checked summary, enriched with links, appended to the Logseq journal.
 
 ## When to use
 
@@ -38,7 +38,18 @@ vea-run-pipeline
 Exactly one of `file` or `text` is required. `title`/`date` are extracted
 from the transcript when not supplied.
 
-The pipeline handles the full workflow: extract date/title, summarize, detect topics, enrich with links, and save to Logseq. If the user explicitly wants entities pushed into the knowledge graph, call `vea-kg-extract` as a separate follow-up step.
+The pipeline handles the full workflow: normalize the transcript, resolve the
+date, title and participants (consulting the calendar), summarize, name-check
+and repair the summary, enrich it with `[[wiki-links]]` and Jira links, and
+append it to the Logseq journal.
+
+Two things the pipeline does **not** do, each a separate follow-up call:
+
+- **Knowledge-graph entities** — call `vea-kg-extract` if the user wants
+  entities and relationships pushed into the KG.
+- **Topic detection** — call `vea-topic-detect` if the user wants topic labels
+  (for reporting, or to feed `vea-page-update`). There is no topic step in the
+  pipeline, so its output never contains topics.
 
 ## Manual step-by-step (when pipelines aren't available or you need fine control)
 
@@ -95,7 +106,9 @@ Only call this if the user uses Logseq and has auto-update pages configured.
 After processing, report to the user:
 
 1. **Summary** — the enriched summary text (with links)
-2. **Topics** — detected topics with confidence scores
-3. **Saved** — where the content was saved (journal entry, page, or not saved)
+2. **Saved** — where the content was saved (journal entry, page, or not saved)
+3. **Topics** — only if you ran `vea-topic-detect` (the manual path's step 1, or
+   a follow-up call). The pipeline returns none, so don't report any after a
+   pipeline run.
 
 Keep it concise. The user can ask follow-up questions about specific entities or topics.

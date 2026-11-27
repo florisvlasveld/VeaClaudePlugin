@@ -1,5 +1,5 @@
 ---
-name: vea-meeting-prep
+name: meeting-prep
 description: Prepare the user for an upcoming meeting by gathering attendee context from the Knowledge Graph, recent activity across Slack/Jira/Confluence, and calendar details, then compile a concise briefing. Use when the user asks to prepare for, brief on, or get ready for a meeting, standup, or 1:1.
 ---
 
