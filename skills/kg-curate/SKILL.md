@@ -131,3 +131,19 @@ Every KG write returns `history.undo_event_id`. If the user regrets one,
 
 For a long session, the Inspector's Maintenance hub (Duplicate entities,
 Duplicate aliases, Anomalies) shows the same queues with one-click actions.
+
+## When a tool isn't available
+
+Some clients show only part of Vea's tools. Check what you have before starting,
+and don't pretend a step happened.
+
+- **No `vea-kg-review-queue`:** you can't read the queues. Say so, and point the
+  user to Inspector → Maintenance (Duplicate entities, Duplicate aliases,
+  Anomalies) or `vea kg validate --context <context>` in a terminal. You can
+  still look up and fix an entity the user names.
+- **The queue but not a fix tool** (merge, delete, rewire, revert) **or
+  `vea-kg-review-verdict`:** still walk the queue with the user. For each item
+  that needs the missing tool, say what to do and where: a merge or dismissal
+  under Inspector → Maintenance → Duplicate entities, an alias under Duplicate
+  aliases, an implausible fact under Anomalies, a validate item with
+  `vea kg validate`. Name the entities and ids so the user can find them.
