@@ -1,6 +1,7 @@
 ---
 name: meeting-prep
 description: Prepare the user for an upcoming meeting — who the attendees are, what happened last time and which actions are still open, recent related activity across Slack, email, Jira and Confluence, and the documents linked from the invite — compiled into a short, cited briefing in the conversation. Use when the user asks to prepare for, brief on, or get ready for a meeting, standup, interview or 1:1.
+argument-hint: "[which meeting, e.g. tomorrow's 1:1 with Sam]"
 ---
 
 # Skill: Meeting Preparation

@@ -1,6 +1,7 @@
 ---
 name: process-transcript
 description: Turn a meeting transcript — pasted text, a file, a Granola meeting or a Google Meet notes doc — into a name-checked, linked meeting summary with action items, saved to the user's Logseq journal on the meeting's date. Use when the user wants a transcript or meeting notes processed, journaled or saved. For a summary that shouldn't be saved anywhere, use vea-summarize directly instead.
+argument-hint: "[transcript text, a file path, or a Granola meeting / Meet notes link]"
 ---
 
 # Skill: Process Transcript

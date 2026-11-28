@@ -1,6 +1,7 @@
 ---
 name: kg-curate
 description: Review and clean up the user's Knowledge Graph with them, one item at a time — duplicate entities, an alias on several entities, implausible facts, and low-confidence, stale or orphaned items — using Vea's own cleanup queues, then merge, fix or confirm each on the user's say-so. Use when the user wants to clean up, curate, de-duplicate, audit or check the health of their knowledge graph. Not for answering questions about what the graph contains.
+argument-hint: "[optional: a queue or context, e.g. duplicates, or personal]"
 ---
 
 # Skill: Curate the Knowledge Graph
