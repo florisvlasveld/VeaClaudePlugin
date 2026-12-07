@@ -1,5 +1,5 @@
 {
   "name": "vea",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "description": "Cowork skills for the Vea personal knowledge OS — meeting prep, transcript processing, and KG exploration. The MCP server is configured separately."
 }
