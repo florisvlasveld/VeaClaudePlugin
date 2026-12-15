@@ -98,6 +98,21 @@ means that source is unknown, not empty.
   `jira_ticket:…`) and summarize what's on it.
 - **Monitors.** `vea-monitor-list`; if one follows an attendee or the meeting's
   project, read its last two weeks (block below).
+- **Team goals.** When Step 2 placed attendees in teams, list the Atlassian
+  goals (OKRs) those teams own, with their latest updates. Skip it for an
+  interview or an external meeting.
+
+  ```
+  vea-search
+    query: "*"
+    sources: ["goals"]
+    scopes: { "jira": ["goal-team:<team name>", "..."] }
+    mode: "recent"
+    limit: 5
+  ```
+
+  Each result carries the goal's status, target date and owner, and its
+  folded `updates`. A `vea-scopes` call on `jira` lists the exact team names.
 - **Interviews.** If the meeting is with a candidate, find them with
   `vea-search` (`sources: ["recruitee"]`) and read the profile and CV with
   `vea-document-get` on the `recruitee:` id. Some fields are withheld on
@@ -118,7 +133,8 @@ Write it yourself, concisely, and link each point to its source (`url`):
 2. **People:** one line each — role, what they're working on, how they relate
    to the user.
 3. **Last time:** decisions, and open action items by owner.
-4. **Since then:** the relevant threads, tickets and docs.
+4. **Since then:** the relevant threads, tickets and docs, and the status of
+   the attendees' team goals (flag any at risk or off track).
 5. **Talking points:** what the user may want to raise or follow up on.
 6. **Open questions:** anything unresolved or unclear.
 
