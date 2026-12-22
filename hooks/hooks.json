@@ -1,0 +1,16 @@
+{
+  "description": "Opt-in: adds what the user's machines show now (Vea presence) to each prompt, under the hook's own grant. Inert until `vea activity hook enable`.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/activity-now.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
