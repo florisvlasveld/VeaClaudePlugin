@@ -1,12 +1,9 @@
 # Vea Claude Plugin
 
-Public distribution of the Claude Code / Claude Cowork **skills** for
-[Vea](https://vea.dev), a personal knowledge operating system. This repo
-exists so Claude Cowork can install the skills from a public marketplace;
-the main Vea codebase stays private.
+Public distribution of the Claude Code / Claude Cowork **skills** for Vea, a personal knowledge operating system. This repo
+exists so Claude Cowork can install the skills from a public marketplace; the main Vea codebase stays private.
 
-This plugin ships **skills only**. The Vea MCP server (which the skills
-call into) must be configured separately — see _MCP server setup_ below.
+This plugin ships **skills only**. The Vea MCP server (which the skills call into) must be configured separately — see _MCP server setup_ below.
 
 ## Skills
 
